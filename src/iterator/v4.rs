@@ -10,7 +10,6 @@ use crate::Ipv4CidrSize;
 #[derive(Debug)]
 pub struct Ipv4CidrU8ArrayIterator {
     from: u32,
-    size: u64,
     next: u64,
     back: u64,
 }
@@ -19,13 +18,11 @@ impl Ipv4CidrU8ArrayIterator {
     #[inline]
     pub fn new(cidr: &Ipv4Cidr) -> Self {
         let from: u32 = cidr.first_address().into();
-        let size = cidr.size();
 
         Self {
             from,
-            size,
             next: 0,
-            back: size,
+            back: cidr.size(),
         }
     }
 }
@@ -51,12 +48,12 @@ impl Ipv4CidrU8ArrayIterator {
 
     #[inline]
     pub fn nth_u64(&mut self, n: u64) -> Option<[u8; 4]> {
-        self.next += n;
+        self.next = self.next.saturating_add(n);
 
         if self.next < self.back {
             Some(unsafe { self.next_unchecked() })
         } else {
-            self.next = self.size;
+            self.next = self.back;
 
             None
         }
@@ -72,7 +69,7 @@ impl Ipv4CidrU8ArrayIterator {
             }
         }
 
-        self.next = self.size;
+        self.next = self.back;
 
         None
     }
