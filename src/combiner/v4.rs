@@ -148,13 +148,13 @@ impl Ipv4CidrCombiner {
     /// Check an IPv4 whether it is in these CIDRs.
     #[inline]
     pub fn contains(&self, ipv4: &Ipv4Addr) -> bool {
-        for cidr in self.0.iter() {
-            if cidr.contains(ipv4) {
-                return true;
-            }
+        if self.0.len() <= 8 {
+            return self.0.iter().any(|cidr| cidr.contains(ipv4));
         }
 
-        false
+        let index = self.0.partition_point(|cidr| cidr.first_address() <= *ipv4);
+
+        index > 0 && self.0[index - 1].contains(ipv4)
     }
 
     /// Get the total size of CIDRs.

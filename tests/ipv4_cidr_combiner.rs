@@ -124,3 +124,25 @@ fn simple_test() {
     assert_eq!(1, combiner.len());
     assert_eq!(Ipv4Cidr::from_str("192.168.1.100/30").unwrap(), combiner[0]);
 }
+
+#[test]
+fn contains_in_many() {
+    let mut combiner = Ipv4CidrCombiner::new();
+
+    for i in 0..20 {
+        let networks: Vec<_> = combiner.iter().copied().collect();
+
+        for address in (0..400).chain([u32::MAX]) {
+            let address = address.into();
+
+            assert_eq!(
+                networks.iter().any(|cidr| cidr.contains(&address)),
+                combiner.contains(&address)
+            );
+        }
+
+        combiner.push(Ipv4Cidr::new((i * 7 % 20 * 16 + 16).into(), 30).unwrap());
+    }
+
+    assert!(combiner.contains(&16.into()));
+}

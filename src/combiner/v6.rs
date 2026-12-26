@@ -150,13 +150,13 @@ impl Ipv6CidrCombiner {
     /// Check an IPv6 whether it is in these CIDRs.
     #[inline]
     pub fn contains(&self, ipv6: &Ipv6Addr) -> bool {
-        for cidr in self.0.iter() {
-            if cidr.contains(ipv6) {
-                return true;
-            }
+        if self.0.len() <= 8 {
+            return self.0.iter().any(|cidr| cidr.contains(ipv6));
         }
 
-        false
+        let index = self.0.partition_point(|cidr| cidr.first_address() <= *ipv6);
+
+        index > 0 && self.0[index - 1].contains(ipv6)
     }
 
     /// Get the total size of CIDRs.
